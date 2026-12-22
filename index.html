@@ -1,0 +1,1056 @@
+<!DOCTYPE html>
+<html lang="cs" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Můj Pohyb – Fitness & Aktivita</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        bgMain: '#0f1115',
+                        bgCard: '#1a1d24',
+                        bgCardHover: '#222630',
+                        borderSubtle: '#2a2e38',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Základní styly a optimalizace pro mobilní zařízení */
+        * {
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            background-color: #0f1115;
+            color: #f3f4f6;
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+        }
+
+        /* Jemné animace */
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        @keyframes slideUp {
+            from { transform: translateY(100%); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        @keyframes scalePop {
+            0% { transform: scale(0.95); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        @keyframes streakPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.15); }
+        }
+
+        .animate-fade-in { animation: fadeIn 0.2s ease-out forwards; }
+        .animate-slide-up { animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        .animate-scale-pop { animation: scalePop 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        .animate-streak-pop { animation: streakPulse 0.45s ease-in-out; }
+
+        /* Scrollbar pro tmavý režim */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f1115;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #2a2e38;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #3f4654;
+        }
+
+        /* Skrytí šipek u input type="number" */
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col pb-24 sm:pb-10">
+
+    <!-- Horní lišta -->
+    <header class="sticky top-0 z-30 bg-[#0f1115]/90 backdrop-blur-md border-b border-borderSubtle">
+        <div class="max-w-lg mx-auto px-4 py-3.5 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-teal-400 flex items-center justify-center shadow-lg shadow-blue-500/20">
+                    <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                    </svg>
+                </div>
+                <h1 class="text-xl font-bold tracking-tight text-white">Můj Pohyb</h1>
+            </div>
+
+            <!-- Počítadlo STREAKu -->
+            <div id="streak-badge" class="flex items-center gap-1.5 bg-bgCard border border-orange-500/30 px-3.5 py-1.5 rounded-full shadow-sm transition-transform">
+                <span class="text-lg leading-none" role="img" aria-label="oheň">🔥</span>
+                <span id="streak-count" class="text-sm font-extrabold text-orange-400">0</span>
+                <span id="streak-label" class="text-xs font-medium text-gray-400">dní</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hlavní obsah -->
+    <main class="flex-1 w-full max-w-lg mx-auto px-4 pt-5 space-y-5">
+
+        <!-- Zobrazení: KALENDÁŘ -->
+        <section id="view-calendar" class="space-y-4 animate-fade-in">
+            
+            <!-- Navigace měsíce -->
+            <div class="bg-bgCard border border-borderSubtle rounded-2xl p-3 flex items-center justify-between shadow-sm">
+                <button id="prev-month" aria-label="Předchozí měsíc" class="p-2.5 rounded-xl bg-[#0f1115] hover:bg-bgCardHover text-gray-300 hover:text-white border border-borderSubtle transition active:scale-95">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+                    </svg>
+                </button>
+                
+                <div class="flex flex-col items-center">
+                    <h2 id="current-month-title" class="text-base font-bold text-white capitalize">Prosinec 2026</h2>
+                    <button id="today-btn" class="text-[11px] font-semibold text-blue-400 hover:text-blue-300 mt-0.5 px-2 py-0.5 rounded-md hover:bg-blue-500/10 transition">
+                        Dnes
+                    </button>
+                </div>
+
+                <button id="next-month" aria-label="Další měsíc" class="p-2.5 rounded-xl bg-[#0f1115] hover:bg-bgCardHover text-gray-300 hover:text-white border border-borderSubtle transition active:scale-95">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Mřížka kalendáře -->
+            <div class="bg-bgCard border border-borderSubtle rounded-2xl p-3.5 shadow-sm">
+                <!-- Dny v týdnu -->
+                <div class="grid grid-cols-7 gap-1 mb-2 text-center">
+                    <div class="text-xs font-semibold text-gray-500 py-1">Po</div>
+                    <div class="text-xs font-semibold text-gray-500 py-1">Út</div>
+                    <div class="text-xs font-semibold text-gray-500 py-1">St</div>
+                    <div class="text-xs font-semibold text-gray-500 py-1">Čt</div>
+                    <div class="text-xs font-semibold text-gray-500 py-1">Pá</div>
+                    <div class="text-xs font-semibold text-gray-500 py-1 text-gray-400">So</div>
+                    <div class="text-xs font-semibold text-gray-500 py-1 text-gray-400">Ne</div>
+                </div>
+
+                <!-- Jednotlivé dny (generováno přes JS) -->
+                <div id="calendar-grid" class="grid grid-cols-7 gap-1.5"></div>
+            </div>
+
+            <!-- Rychlá legenda kategorií -->
+            <div class="bg-bgCard border border-borderSubtle rounded-2xl p-3.5 flex flex-wrap gap-x-4 gap-y-2 justify-center">
+                <div class="flex items-center gap-1.5 text-xs text-gray-400">
+                    <span class="w-2.5 h-2.5 rounded-full bg-[#3b82f6]"></span> Běh
+                </div>
+                <div class="flex items-center gap-1.5 text-xs text-gray-400">
+                    <span class="w-2.5 h-2.5 rounded-full bg-[#ef4444]"></span> Gym
+                </div>
+                <div class="flex items-center gap-1.5 text-xs text-gray-400">
+                    <span class="w-2.5 h-2.5 rounded-full bg-[#f97316]"></span> Doma
+                </div>
+                <div class="flex items-center gap-1.5 text-xs text-gray-400">
+                    <span class="w-2.5 h-2.5 rounded-full bg-[#22c55e]"></span> Procházka
+                </div>
+                <div class="flex items-center gap-1.5 text-xs text-gray-400">
+                    <span class="w-2.5 h-2.5 rounded-full bg-[#a855f7]"></span> Regenerace
+                </div>
+                <div class="flex items-center gap-1.5 text-xs text-gray-400">
+                    <span class="w-2.5 h-2.5 rounded-full bg-[#14b8a6]"></span> Vlastní
+                </div>
+            </div>
+
+        </section>
+
+        <!-- Zobrazení: STATISTIKY -->
+        <section id="view-stats" class="hidden space-y-4 animate-fade-in">
+            <div class="bg-bgCard border border-borderSubtle rounded-2xl p-4 flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-medium text-gray-400 uppercase tracking-wider">Měsíční přehled</p>
+                    <h2 id="stats-month-title" class="text-lg font-bold text-white capitalize mt-0.5">Prosinec 2026</h2>
+                </div>
+                <div class="text-3xl">📊</div>
+            </div>
+
+            <!-- Hlavní KPI karty -->
+            <div class="grid grid-cols-2 gap-3">
+                <div class="bg-bgCard border border-borderSubtle rounded-2xl p-4 flex flex-col justify-between">
+                    <span class="text-xs font-medium text-gray-400">Aktivní dny</span>
+                    <div class="flex items-baseline gap-1.5 mt-2">
+                        <span id="stat-active-days" class="text-3xl font-extrabold text-white">0</span>
+                        <span id="stat-total-days" class="text-xs text-gray-500">/ 31</span>
+                    </div>
+                </div>
+                <div class="bg-bgCard border border-borderSubtle rounded-2xl p-4 flex flex-col justify-between">
+                    <span class="text-xs font-medium text-gray-400">Naběháno (km)</span>
+                    <div class="flex items-baseline gap-1.5 mt-2">
+                        <span id="stat-run-km" class="text-3xl font-extrabold text-blue-400">0</span>
+                        <span class="text-xs text-gray-500">km</span>
+                    </div>
+                </div>
+                <div class="bg-bgCard border border-borderSubtle rounded-2xl p-4 flex flex-col justify-between">
+                    <span class="text-xs font-medium text-gray-400">Návštěv gymu</span>
+                    <div class="flex items-baseline gap-1.5 mt-2">
+                        <span id="stat-gym-count" class="text-3xl font-extrabold text-red-400">0</span>
+                        <span class="text-xs text-gray-500">×</span>
+                    </div>
+                </div>
+                <div class="bg-bgCard border border-borderSubtle rounded-2xl p-4 flex flex-col justify-between">
+                    <span class="text-xs font-medium text-gray-400">Celkem aktivit</span>
+                    <div class="flex items-baseline gap-1.5 mt-2">
+                        <span id="stat-total-activities" class="text-3xl font-extrabold text-teal-400">0</span>
+                        <span class="text-xs text-gray-500">zápisů</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Rozdělení podle kategorií -->
+            <div class="bg-bgCard border border-borderSubtle rounded-2xl p-4 space-y-3.5">
+                <h3 class="text-sm font-bold text-white">Rozdělení podle kategorií</h3>
+                <div id="stats-category-breakdown" class="space-y-3">
+                    <!-- Generováno přes JS -->
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Spodní navigační lišta (pro pohodlné ovládání palcem) -->
+    <nav class="fixed bottom-0 left-0 right-0 z-30 bg-[#14171d]/95 backdrop-blur-md border-t border-borderSubtle pb-safe">
+        <div class="max-w-lg mx-auto grid grid-cols-2 h-16">
+            <button id="tab-calendar" class="flex flex-col items-center justify-center gap-1 text-blue-400 font-semibold transition active:scale-95">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                </svg>
+                <span class="text-[11px]">Kalendář</span>
+            </button>
+            <button id="tab-stats" class="flex flex-col items-center justify-center gap-1 text-gray-400 hover:text-gray-200 font-medium transition active:scale-95">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+                </svg>
+                <span class="text-[11px]">Statistiky</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Modální okno / Bottom Sheet pro detail dne -->
+    <div id="day-modal" class="fixed inset-0 z-50 hidden">
+        <!-- Pozadí -->
+        <div id="day-modal-backdrop" class="absolute inset-0 bg-black/70 backdrop-blur-sm animate-fade-in"></div>
+        
+        <!-- Obsah sheetu -->
+        <div class="absolute bottom-0 left-0 right-0 max-w-lg mx-auto bg-bgCard border-t border-x border-borderSubtle rounded-t-3xl max-h-[88vh] flex flex-col animate-slide-up shadow-2xl">
+            
+            <!-- Úchyt pro zavření -->
+            <div class="flex justify-center pt-3 pb-1">
+                <div class="w-12 h-1.5 rounded-full bg-gray-600/70"></div>
+            </div>
+
+            <!-- Hlavička modalu -->
+            <div class="px-5 py-3 flex items-center justify-between border-b border-borderSubtle">
+                <div>
+                    <p id="modal-day-subtitle" class="text-xs font-medium text-gray-400 capitalize">Pondělí</p>
+                    <h3 id="modal-day-title" class="text-lg font-bold text-white">22. prosince 2026</h3>
+                </div>
+                <button id="close-modal-btn" class="p-2 rounded-full bg-[#0f1115] text-gray-400 hover:text-white border border-borderSubtle transition active:scale-95">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Rolovatelný obsah -->
+            <div class="p-5 overflow-y-auto space-y-6 flex-1">
+                
+                <!-- Pohled 1: Přehled dne -->
+                <div id="modal-view-overview" class="space-y-6">
+                    <!-- Výběr pocitu / energie -->
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2.5">Pocit / energie dne</label>
+                        <div class="grid grid-cols-3 gap-2.5">
+                            <button data-mood="low" class="mood-btn py-3 rounded-2xl bg-[#0f1115] border border-borderSubtle hover:border-gray-500 flex flex-col items-center gap-1 transition active:scale-95">
+                                <span class="text-2xl">😫</span>
+                                <span class="text-[11px] font-medium text-gray-400">Slabý</span>
+                            </button>
+                            <button data-mood="ok" class="mood-btn py-3 rounded-2xl bg-[#0f1115] border border-borderSubtle hover:border-gray-500 flex flex-col items-center gap-1 transition active:scale-95">
+                                <span class="text-2xl">😐</span>
+                                <span class="text-[11px] font-medium text-gray-400">V pohodě</span>
+                            </button>
+                            <button data-mood="fire" class="mood-btn py-3 rounded-2xl bg-[#0f1115] border border-borderSubtle hover:border-gray-500 flex flex-col items-center gap-1 transition active:scale-95">
+                                <span class="text-2xl">🔥</span>
+                                <span class="text-[11px] font-medium text-gray-400">Top forma</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Seznam aktivit pro tento den -->
+                    <div>
+                        <div class="flex items-center justify-between mb-2.5">
+                            <label class="text-xs font-semibold text-gray-400 uppercase tracking-wider">Zapsané aktivity</label>
+                            <span id="modal-activity-count" class="text-xs font-semibold text-gray-500">0</span>
+                        </div>
+                        <div id="modal-activities-list" class="space-y-2.5">
+                            <!-- Generováno přes JS -->
+                        </div>
+                    </div>
+
+                    <!-- Hlavní tlačítko přidat -->
+                    <button id="open-add-form-btn" class="w-full py-3.5 px-4 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-sm shadow-lg shadow-blue-600/25 flex items-center justify-center gap-2 transition active:scale-[0.98]">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+                        </svg>
+                        Přidat aktivitu
+                    </button>
+                </div>
+
+                <!-- Pohled 2: Formulář přidání aktivity -->
+                <div id="modal-view-add" class="hidden space-y-5 animate-scale-pop">
+                    <div class="flex items-center gap-2">
+                        <button id="back-to-overview-btn" class="p-1.5 rounded-lg bg-[#0f1115] text-gray-400 hover:text-white border border-borderSubtle transition">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+                            </svg>
+                        </button>
+                        <h4 class="text-sm font-bold text-white">Vyber kategorii aktivity</h4>
+                    </div>
+
+                    <!-- Velké dlaždice kategorií -->
+                    <div id="category-grid" class="grid grid-cols-2 gap-2.5">
+                        <!-- Generováno přes JS -->
+                    </div>
+
+                    <!-- Dynamická pole podle vybrané kategorie -->
+                    <form id="activity-form" class="hidden space-y-4 pt-2 border-t border-borderSubtle">
+                        <div id="dynamic-fields" class="space-y-3"></div>
+                        
+                        <button type="submit" class="w-full py-3.5 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-lg shadow-emerald-600/25 transition active:scale-[0.98]">
+                            Uložit aktivitu
+                        </button>
+                    </form>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast notifikace -->
+    <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 transform -translate-y-2">
+        <div class="bg-[#1e293b] border border-emerald-500/40 text-white px-4 py-2.5 rounded-2xl shadow-xl flex items-center gap-2 text-sm font-semibold">
+            <span id="toast-icon">✅</span>
+            <span id="toast-message">Aktivita uložena</span>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // KONFIGURACE KATEGORIÍ A STAVU APLIKACE
+        // ==========================================
+        const STORAGE_KEY = 'muj_pohyb_data_v1';
+
+        const CATEGORIES = {
+            run: {
+                id: 'run',
+                name: 'Běh',
+                icon: '🏃',
+                color: '#3b82f6',
+                bgLight: 'rgba(59, 130, 246, 0.14)',
+                borderLight: 'rgba(59, 130, 246, 0.45)'
+            },
+            gym: {
+                id: 'gym',
+                name: 'Gym / Posilovna',
+                icon: '🏋️',
+                color: '#ef4444',
+                bgLight: 'rgba(239, 68, 68, 0.14)',
+                borderLight: 'rgba(239, 68, 68, 0.45)'
+            },
+            home: {
+                id: 'home',
+                name: 'Domácí cvičení',
+                icon: '💪',
+                color: '#f97316',
+                bgLight: 'rgba(249, 115, 22, 0.14)',
+                borderLight: 'rgba(249, 115, 22, 0.45)'
+            },
+            walk: {
+                id: 'walk',
+                name: 'Procházka',
+                icon: '🚶',
+                color: '#22c55e',
+                bgLight: 'rgba(34, 197, 94, 0.14)',
+                borderLight: 'rgba(34, 197, 94, 0.45)'
+            },
+            recovery: {
+                id: 'recovery',
+                name: 'Regenerace / Ostatní',
+                icon: '🧘',
+                color: '#a855f7',
+                bgLight: 'rgba(168, 85, 247, 0.14)',
+                borderLight: 'rgba(168, 85, 247, 0.45)'
+            },
+            custom: {
+                id: 'custom',
+                name: 'Vlastní aktivita',
+                icon: '⭐',
+                color: '#14b8a6',
+                bgLight: 'rgba(20, 184, 166, 0.14)',
+                borderLight: 'rgba(20, 184, 166, 0.45)'
+            }
+        };
+
+        const CZECH_MONTHS = [
+            'Leden', 'Únor', 'Březen', 'Duben', 'Květen', 'Červen',
+            'Červenec', 'Srpen', 'Září', 'Říjen', 'Listopad', 'Prosinec'
+        ];
+        const CZECH_MONTHS_GENITIVE = [
+            'ledna', 'února', 'března', 'dubna', 'května', 'června',
+            'července', 'srpna', 'září', 'října', 'listopadu', 'prosince'
+        ];
+        const CZECH_DAYS = [
+            'Neděle', 'Pondělí', 'Úterý', 'Středa', 'Čtvrtek', 'Pátek', 'Sobota'
+        ];
+
+        // Globální stav
+        let appData = {
+            days: {} // Formát klíče: 'YYYY-MM-DD' -> { mood: 'low'|'ok'|'fire'|null, activities: [] }
+        };
+
+        let today = new Date();
+        let currentYear = today.getFullYear();
+        let currentMonth = today.getMonth(); // 0-11
+        let selectedDateKey = null;
+        let selectedCategoryId = null;
+
+        // ==========================================
+        // PRÁCE S LOCALSTORAGE A DATY
+        // ==========================================
+        function loadData() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && typeof parsed.days === 'object') {
+                        appData = parsed;
+                    }
+                }
+            } catch (e) {
+                console.error('Chyba při načítání dat:', e);
+            }
+        }
+
+        function saveData() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+            } catch (e) {
+                console.error('Chyba při ukládání dat:', e);
+                showToast('Nepodařilo se uložit data!', '⚠️');
+            }
+        }
+
+        function formatDateKey(year, month, day) {
+            const m = String(month + 1).padStart(2, '0');
+            const d = String(day).padStart(2, '0');
+            return `${year}-${m}-${d}`;
+        }
+
+        function getTodayKey() {
+            return formatDateKey(today.getFullYear(), today.getMonth(), today.getDate());
+        }
+
+        function ensureDayExists(dateKey) {
+            if (!appData.days[dateKey]) {
+                appData.days[dateKey] = { mood: null, activities: [] };
+            }
+            return appData.days[dateKey];
+        }
+
+        // ==========================================
+        // VÝPOČET STREAKU
+        // ==========================================
+        function calculateStreak() {
+            let streak = 0;
+            const checkDate = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+            
+            const todayKey = formatDateKey(checkDate.getFullYear(), checkDate.getMonth(), checkDate.getDate());
+            const hasTodayActivity = appData.days[todayKey] && appData.days[todayKey].activities.length > 0;
+
+            // Pokud dnes ještě není aktivita, začneme kontrolu od včerejška
+            if (!hasTodayActivity) {
+                checkDate.setDate(checkDate.getDate() - 1);
+            }
+
+            while (true) {
+                const key = formatDateKey(checkDate.getFullYear(), checkDate.getMonth(), checkDate.getDate());
+                const dayData = appData.days[key];
+                if (dayData && dayData.activities && dayData.activities.length > 0) {
+                    streak++;
+                    checkDate.setDate(checkDate.getDate() - 1);
+                } else {
+                    break;
+                }
+            }
+            return streak;
+        }
+
+        function updateStreakUI(animate = false) {
+            const streak = calculateStreak();
+            const countEl = document.getElementById('streak-count');
+            const labelEl = document.getElementById('streak-label');
+            const badgeEl = document.getElementById('streak-badge');
+
+            countEl.textContent = streak;
+            if (streak === 1) labelEl.textContent = 'den';
+            else if (streak >= 2 && streak <= 4) labelEl.textContent = 'dny';
+            else labelEl.textContent = 'dní';
+
+            if (animate) {
+                badgeEl.classList.remove('animate-streak-pop');
+                void badgeEl.offsetWidth; // Reflow
+                badgeEl.classList.add('animate-streak-pop');
+            }
+        }
+
+        // ==========================================
+        // RENDEROVÁNÍ KALENDÁŘE
+        // ==========================================
+        function renderCalendar() {
+            const titleEl = document.getElementById('current-month-title');
+            titleEl.textContent = `${CZECH_MONTHS[currentMonth]} ${currentYear}`;
+
+            const gridEl = document.getElementById('calendar-grid');
+            gridEl.innerHTML = '';
+
+            const firstDayOfMonth = new Date(currentYear, currentMonth, 1);
+            const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+
+            // Převod dne v týdnu na Po=0 ... Ne=6
+            let startDayIndex = firstDayOfMonth.getDay() - 1;
+            if (startDayIndex === -1) startDayIndex = 6;
+
+            // Prázdná místa před 1. dnem měsíce
+            for (let i = 0; i < startDayIndex; i++) {
+                const emptyCell = document.createElement('div');
+                emptyCell.className = 'aspect-square rounded-xl';
+                gridEl.appendChild(emptyCell);
+            }
+
+            const todayKey = getTodayKey();
+
+            // Jednotlivé dny
+            for (let day = 1; day <= daysInMonth; day++) {
+                const dateKey = formatDateKey(currentYear, currentMonth, day);
+                const isToday = dateKey === todayKey;
+                const dayData = appData.days[dateKey];
+                const activities = dayData ? dayData.activities : [];
+
+                const cell = document.createElement('button');
+                cell.className = `aspect-square rounded-xl p-1.5 flex flex-col items-center justify-between border transition active:scale-95 relative ${
+                    isToday
+                        ? 'bg-blue-500/15 border-blue-500/60 text-white shadow-sm shadow-blue-500/10'
+                        : 'bg-[#0f1115] border-borderSubtle hover:border-gray-500/60 text-gray-200'
+                }`;
+
+                // Číslo dne
+                const numSpan = document.createElement('span');
+                numSpan.className = `text-xs font-bold leading-none mt-0.5 ${isToday ? 'text-blue-400' : ''}`;
+                numSpan.textContent = day;
+                cell.appendChild(numSpan);
+
+                // Barevné tečky aktivit (max 6 viditelných)
+                const dotsContainer = document.createElement('div');
+                dotsContainer.className = 'flex flex-wrap justify-center gap-0.5 max-w-full mb-0.5';
+
+                const maxDots = 6;
+                activities.slice(0, maxDots).forEach(act => {
+                    const cat = CATEGORIES[act.category] || CATEGORIES.custom;
+                    const dot = document.createElement('span');
+                    dot.className = 'w-1.5 h-1.5 rounded-full';
+                    dot.style.backgroundColor = cat.color;
+                    dotsContainer.appendChild(dot);
+                });
+
+                cell.appendChild(dotsContainer);
+                cell.addEventListener('click', () => openDayModal(currentYear, currentMonth, day));
+                gridEl.appendChild(cell);
+            }
+        }
+
+        // ==========================================
+        // RENDEROVÁNÍ STATISTIK
+        // ==========================================
+        function renderStats() {
+            document.getElementById('stats-month-title').textContent = `${CZECH_MONTHS[currentMonth]} ${currentYear}`;
+            const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+            document.getElementById('stat-total-days').textContent = `/ ${daysInMonth}`;
+
+            let activeDays = 0;
+            let totalRunKm = 0;
+            let gymCount = 0;
+            let totalActivities = 0;
+            const categoryCounts = {};
+            Object.keys(CATEGORIES).forEach(k => categoryCounts[k] = 0);
+
+            for (let day = 1; day <= daysInMonth; day++) {
+                const key = formatDateKey(currentYear, currentMonth, day);
+                const dayData = appData.days[key];
+                if (dayData && dayData.activities && dayData.activities.length > 0) {
+                    activeDays++;
+                    dayData.activities.forEach(act => {
+                        totalActivities++;
+                        if (categoryCounts[act.category] !== undefined) {
+                            categoryCounts[act.category]++;
+                        }
+                        if (act.category === 'run' && act.details && act.details.distance) {
+                            const km = parseFloat(act.details.distance);
+                            if (!isNaN(km)) totalRunKm += km;
+                        }
+                        if (act.category === 'gym') {
+                            gymCount++;
+                        }
+                    });
+                }
+            }
+
+            document.getElementById('stat-active-days').textContent = activeDays;
+            document.getElementById('stat-run-km').textContent = Number.isInteger(totalRunKm) ? totalRunKm : totalRunKm.toFixed(1);
+            document.getElementById('stat-gym-count').textContent = gymCount;
+            document.getElementById('stat-total-activities').textContent = totalActivities;
+
+            // Rozdělení kategorií
+            const breakdownEl = document.getElementById('stats-category-breakdown');
+            breakdownEl.innerHTML = '';
+
+            Object.values(CATEGORIES).forEach(cat => {
+                const count = categoryCounts[cat.id] || 0;
+                const percent = totalActivities > 0 ? Math.round((count / totalActivities) * 100) : 0;
+
+                const row = document.createElement('div');
+                row.className = 'space-y-1.5';
+                row.innerHTML = `
+                    <div class="flex items-center justify-between text-xs">
+                        <div class="flex items-center gap-2 font-medium text-gray-200">
+                            <span>${cat.icon}</span>
+                            <span>${cat.name}</span>
+                        </div>
+                        <span class="font-bold text-white">${count}×</span>
+                    </div>
+                    <div class="w-full h-2 bg-[#0f1115] rounded-full overflow-hidden">
+                        <div class="h-full rounded-full transition-all duration-500" style="width: ${percent}%; background-color: ${cat.color};"></div>
+                    </div>
+                `;
+                breakdownEl.appendChild(row);
+            });
+        }
+
+        // ==========================================
+        // MODÁLNÍ OKNO DNE
+        // ==========================================
+        const modalEl = document.getElementById('day-modal');
+        const overviewView = document.getElementById('modal-view-overview');
+        const addView = document.getElementById('modal-view-add');
+
+        function openDayModal(year, month, day) {
+            selectedDateKey = formatDateKey(year, month, day);
+            const dateObj = new Date(year, month, day);
+
+            document.getElementById('modal-day-subtitle').textContent = CZECH_DAYS[dateObj.getDay()];
+            document.getElementById('modal-day-title').textContent = `${day}. ${CZECH_MONTHS_GENITIVE[month]} ${year}`;
+
+            showOverviewInModal();
+            modalEl.classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeDayModal() {
+            modalEl.classList.add('hidden');
+            document.body.style.overflow = '';
+            selectedDateKey = null;
+            selectedCategoryId = null;
+        }
+
+        function showOverviewInModal() {
+            overviewView.classList.remove('hidden');
+            addView.classList.add('hidden');
+            renderMoodButtons();
+            renderModalActivities();
+        }
+
+        function showAddFormInModal() {
+            overviewView.classList.add('hidden');
+            addView.classList.remove('hidden');
+            selectedCategoryId = null;
+            document.getElementById('activity-form').classList.add('hidden');
+            renderCategorySelection();
+        }
+
+        function renderMoodButtons() {
+            const dayData = appData.days[selectedDateKey];
+            const currentMood = dayData ? dayData.mood : null;
+
+            document.querySelectorAll('.mood-btn').forEach(btn => {
+                const mood = btn.getAttribute('data-mood');
+                if (mood === currentMood) {
+                    btn.classList.add('border-blue-500', 'bg-blue-500/15', 'ring-1', 'ring-blue-500/50');
+                    btn.classList.remove('border-borderSubtle', 'bg-[#0f1115]');
+                } else {
+                    btn.classList.remove('border-blue-500', 'bg-blue-500/15', 'ring-1', 'ring-blue-500/50');
+                    btn.classList.add('border-borderSubtle', 'bg-[#0f1115]');
+                }
+            });
+        }
+
+        function renderModalActivities() {
+            const listEl = document.getElementById('modal-activities-list');
+            const countEl = document.getElementById('modal-activity-count');
+            const dayData = appData.days[selectedDateKey];
+            const activities = dayData ? dayData.activities : [];
+
+            countEl.textContent = activities.length;
+            listEl.innerHTML = '';
+
+            if (activities.length === 0) {
+                listEl.innerHTML = `
+                    <div class="text-center py-6 px-4 rounded-2xl bg-[#0f1115] border border-dashed border-borderSubtle">
+                        <p class="text-sm text-gray-500">Tento den zatím nemáš žádnou aktivitu.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            activities.forEach(act => {
+                const cat = CATEGORIES[act.category] || CATEGORIES.custom;
+                const item = document.createElement('div');
+                item.className = 'flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-[#0f1115] border border-borderSubtle';
+
+                const detailsText = formatActivityDetails(act);
+                const title = act.category === 'custom' && act.details.title ? act.details.title : cat.name;
+
+                item.innerHTML = `
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-10 h-10 rounded-xl flex items-center justify-center text-xl shrink-0" style="background-color: ${cat.bgLight}; border: 1px solid ${cat.borderLight};">
+                            ${cat.icon}
+                        </div>
+                        <div class="min-w-0">
+                            <p class="text-sm font-bold text-white truncate">${escapeHtml(title)}</p>
+                            ${detailsText ? `<p class="text-xs text-gray-400 truncate mt-0.5">${escapeHtml(detailsText)}</p>` : ''}
+                        </div>
+                    </div>
+                    <button class="delete-act-btn p-2 rounded-xl text-gray-500 hover:text-red-400 hover:bg-red-500/10 transition shrink-0" data-id="${act.id}" aria-label="Smazat aktivitu">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                        </svg>
+                    </button>
+                `;
+
+                item.querySelector('.delete-act-btn').addEventListener('click', () => deleteActivity(act.id));
+                listEl.appendChild(item);
+            });
+        }
+
+        function formatActivityDetails(act) {
+            const d = act.details || {};
+            const parts = [];
+            if (d.distance) parts.push(`${d.distance} km`);
+            if (d.duration) parts.push(`${d.duration} min`);
+            if (d.focus) parts.push(d.focus);
+            if (d.note) parts.push(d.note);
+            return parts.join(' • ');
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str).replace(/[&<>"']/g, m => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            })[m]);
+        }
+
+        // ==========================================
+        // PŘIDÁNÍ A MAZÁNÍ AKTIVIT
+        // ==========================================
+        function renderCategorySelection() {
+            const grid = document.getElementById('category-grid');
+            grid.innerHTML = '';
+
+            Object.values(CATEGORIES).forEach(cat => {
+                const isSelected = selectedCategoryId === cat.id;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = `p-3.5 rounded-2xl border flex items-center gap-2.5 text-left transition active:scale-95`;
+                btn.style.backgroundColor = isSelected ? cat.bgLight : '#0f1115';
+                btn.style.borderColor = isSelected ? cat.color : '#2a2e38';
+
+                btn.innerHTML = `
+                    <span class="text-2xl leading-none">${cat.icon}</span>
+                    <span class="text-xs font-bold text-white leading-tight">${cat.name}</span>
+                `;
+
+                btn.addEventListener('click', () => {
+                    selectedCategoryId = cat.id;
+                    renderCategorySelection();
+                    renderDynamicFields(cat.id);
+                });
+                grid.appendChild(btn);
+            });
+        }
+
+        function renderDynamicFields(catId) {
+            const form = document.getElementById('activity-form');
+            const container = document.getElementById('dynamic-fields');
+            form.classList.remove('hidden');
+
+            const inputClass = "w-full bg-[#0f1115] border border-borderSubtle rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-blue-500 transition";
+
+            if (catId === 'run') {
+                container.innerHTML = `
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-medium text-gray-400 mb-1">Vzdálenost (km)</label>
+                            <input type="number" step="0.1" name="distance" placeholder="např. 5.5" class="${inputClass}">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-gray-400 mb-1">Čas (min)</label>
+                            <input type="number" name="duration" placeholder="např. 30" class="${inputClass}">
+                        </div>
+                    </div>
+                `;
+            } else if (catId === 'gym') {
+                container.innerHTML = `
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-medium text-gray-400 mb-1">Zaměření</label>
+                            <input type="text" name="focus" list="gym-focus-list" placeholder="Push / Pull / Legs" class="${inputClass}">
+                            <datalist id="gym-focus-list">
+                                <option value="Push">
+                                <option value="Pull">
+                                <option value="Legs">
+                                <option value="Fullbody">
+                                <option value="Upper body">
+                            </datalist>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-gray-400 mb-1">Čas (min)</label>
+                            <input type="number" name="duration" placeholder="např. 60" class="${inputClass}">
+                        </div>
+                    </div>
+                `;
+            } else if (catId === 'home') {
+                container.innerHTML = `
+                    <div>
+                        <label class="block text-xs font-medium text-gray-400 mb-1">Poznámka / cviky</label>
+                        <input type="text" name="note" placeholder="např. 100 kliků, 3x15 shybů" class="${inputClass}">
+                    </div>
+                `;
+            } else if (catId === 'walk') {
+                container.innerHTML = `
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-medium text-gray-400 mb-1">Vzdálenost (km)</label>
+                            <input type="number" step="0.1" name="distance" placeholder="volitelné" class="${inputClass}">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-gray-400 mb-1">Čas (min)</label>
+                            <input type="number" name="duration" placeholder="např. 45" class="${inputClass}">
+                        </div>
+                    </div>
+                `;
+            } else if (catId === 'recovery') {
+                container.innerHTML = `
+                    <div>
+                        <label class="block text-xs font-medium text-gray-400 mb-1">Popis</label>
+                        <input type="text" name="note" placeholder="např. protažení, sauna, kolo" class="${inputClass}">
+                    </div>
+                `;
+            } else if (catId === 'custom') {
+                container.innerHTML = `
+                    <div class="space-y-3">
+                        <div>
+                            <label class="block text-xs font-medium text-gray-400 mb-1">Název aktivity *</label>
+                            <input type="text" name="title" required placeholder="např. Plavání, Tenis..." class="${inputClass}">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-gray-400 mb-1">Poznámka</label>
+                            <input type="text" name="note" placeholder="volitelné detaily" class="${inputClass}">
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        function handleSaveActivity(e) {
+            e.preventDefault();
+            if (!selectedDateKey || !selectedCategoryId) return;
+
+            const formData = new FormData(e.target);
+            const details = {};
+            for (const [k, v] of formData.entries()) {
+                if (v.trim() !== '') details[k] = v.trim();
+            }
+
+            const day = ensureDayExists(selectedDateKey);
+            const newActivity = {
+                id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+                category: selectedCategoryId,
+                details: details,
+                createdAt: new Date().toISOString()
+            };
+
+            const oldStreak = calculateStreak();
+            day.activities.push(newActivity);
+            saveData();
+
+            const newStreak = calculateStreak();
+            renderCalendar();
+            renderStats();
+            updateStreakUI(newStreak > oldStreak);
+            showOverviewInModal();
+            showToast('Aktivita uložena!', CATEGORIES[selectedCategoryId].icon);
+        }
+
+        function deleteActivity(activityId) {
+            if (!selectedDateKey || !appData.days[selectedDateKey]) return;
+            appData.days[selectedDateKey].activities = appData.days[selectedDateKey].activities.filter(a => a.id !== activityId);
+            saveData();
+
+            renderCalendar();
+            renderStats();
+            updateStreakUI(false);
+            renderModalActivities();
+            showToast('Aktivita smazána', '🗑️');
+        }
+
+        // ==========================================
+        // TOAST NOTIFIKACE
+        // ==========================================
+        let toastTimeout = null;
+        function showToast(msg, icon = '✅') {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-message').textContent = msg;
+            document.getElementById('toast-icon').textContent = icon;
+
+            toast.classList.remove('opacity-0', '-translate-y-2');
+            toast.classList.add('opacity-100', 'translate-y-0');
+
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('opacity-0', '-translate-y-2');
+                toast.classList.remove('opacity-100', 'translate-y-0');
+            }, 2200);
+        }
+
+        // ==========================================
+        // PŘEPÍNÁNÍ ZÁLOŽEK A UDÁLOSTI
+        // ==========================================
+        function switchTab(tab) {
+            const calView = document.getElementById('view-calendar');
+            const statsView = document.getElementById('view-stats');
+            const tabCal = document.getElementById('tab-calendar');
+            const tabStats = document.getElementById('tab-stats');
+
+            if (tab === 'calendar') {
+                calView.classList.remove('hidden');
+                statsView.classList.add('hidden');
+                tabCal.classList.add('text-blue-400', 'font-semibold');
+                tabCal.classList.remove('text-gray-400', 'font-medium');
+                tabStats.classList.remove('text-blue-400', 'font-semibold');
+                tabStats.classList.add('text-gray-400', 'font-medium');
+            } else {
+                calView.classList.add('hidden');
+                statsView.classList.remove('hidden');
+                renderStats();
+                tabStats.classList.add('text-blue-400', 'font-semibold');
+                tabStats.classList.remove('text-gray-400', 'font-medium');
+                tabCal.classList.remove('text-blue-400', 'font-semibold');
+                tabCal.classList.add('text-gray-400', 'font-medium');
+            }
+        }
+
+        function initEventListeners() {
+            // Navigace měsíců
+            document.getElementById('prev-month').addEventListener('click', () => {
+                currentMonth--;
+                if (currentMonth < 0) {
+                    currentMonth = 11;
+                    currentYear--;
+                }
+                renderCalendar();
+                renderStats();
+            });
+
+            document.getElementById('next-month').addEventListener('click', () => {
+                currentMonth++;
+                if (currentMonth > 11) {
+                    currentMonth = 0;
+                    currentYear++;
+                }
+                renderCalendar();
+                renderStats();
+            });
+
+            document.getElementById('today-btn').addEventListener('click', () => {
+                today = new Date();
+                currentYear = today.getFullYear();
+                currentMonth = today.getMonth();
+                renderCalendar();
+                renderStats();
+            });
+
+            // Spodní záložky
+            document.getElementById('tab-calendar').addEventListener('click', () => switchTab('calendar'));
+            document.getElementById('tab-stats').addEventListener('click', () => switchTab('stats'));
+
+            // Modal ovládání
+            document.getElementById('close-modal-btn').addEventListener('click', closeDayModal);
+            document.getElementById('day-modal-backdrop').addEventListener('click', closeDayModal);
+            document.getElementById('open-add-form-btn').addEventListener('click', showAddFormInModal);
+            document.getElementById('back-to-overview-btn').addEventListener('click', showOverviewInModal);
+
+            // Výběr pocitu dne
+            document.querySelectorAll('.mood-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    if (!selectedDateKey) return;
+                    const mood = btn.getAttribute('data-mood');
+                    const day = ensureDayExists(selectedDateKey);
+                    day.mood = (day.mood === mood) ? null : mood;
+                    saveData();
+                    renderMoodButtons();
+                    showToast('Pocit uložen', btn.querySelector('span').textContent);
+                });
+            });
+
+            // Uložení formuláře aktivity
+            document.getElementById('activity-form').addEventListener('submit', handleSaveActivity);
+        }
+
+        // Inicializace po načtení stránky
+        window.addEventListener('DOMContentLoaded', () => {
+            loadData();
+            initEventListeners();
+            renderCalendar();
+            renderStats();
+            updateStreakUI(false);
+        });
+    </script>
+</body>
+</html>
